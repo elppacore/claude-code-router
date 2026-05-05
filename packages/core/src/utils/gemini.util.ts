@@ -287,7 +287,9 @@ export function buildRequestBody(
           text: message.content,
         };
         if (message?.thinking?.signature) {
-          part.thoughtSignature = message.thinking.signature;
+          // Google API requires valid base64 for thoughtSignature. 
+          // Strip the 'ccr_' prefix we added during response transformation.
+          part.thoughtSignature = message.thinking.signature.replace(/^ccr_/, "");
         }
         parts.push(part);
       } else if (Array.isArray(message.content)) {
@@ -341,7 +343,7 @@ export function buildRequestBody(
               },
               thoughtSignature:
                 index === 0 && message.thinking?.signature
-                  ? message.thinking?.signature
+                  ? message.thinking?.signature.replace(/^ccr_/, "")
                   : undefined,
             };
           })
@@ -817,7 +819,7 @@ export async function transformResponseOut(
                 }
 
                 if (hasThinkingContent && textContent && !signatureSent) {
-                  if (chunk.modelVersion.includes("3")) {
+                  if (chunk.modelVersion && chunk.modelVersion.includes("gemini-3")) {
                     pendingContent += textContent;
                     return;
                   } else {
